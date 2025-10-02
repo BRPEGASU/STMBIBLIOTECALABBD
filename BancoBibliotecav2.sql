@@ -1,0 +1,126 @@
+
+-- BANCO DE DADOS: BIBLIOTECA
+create database biblioteca ;
+
+use biblioteca ;
+
+--  TABELAS
+
+DROP TABLE IF EXISTS EMPRESTIMO;
+DROP TABLE IF EXISTS EXEMPLAR;
+DROP TABLE IF EXISTS LIVRO_AUTOR;
+DROP TABLE IF EXISTS LIVRO;
+DROP TABLE IF EXISTS AUTOR;
+DROP TABLE IF EXISTS USUARIO;
+
+CREATE TABLE AUTOR (
+  IDAutor INT AUTO_INCREMENT PRIMARY KEY,
+  Nome VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE LIVRO (
+  ISBN VARCHAR(13) PRIMARY KEY,
+  Titulo VARCHAR(255) NOT NULL,
+  Editora VARCHAR(255),
+  Genero VARCHAR(100),
+  AnoPublicacao int
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE LIVRO_AUTOR (
+  ISBN VARCHAR(13) NOT NULL,
+  IDAutor INT NOT NULL,
+  PRIMARY KEY (ISBN, IDAutor),
+  FOREIGN KEY (ISBN) REFERENCES LIVRO(ISBN)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  FOREIGN KEY (IDAutor) REFERENCES AUTOR(IDAutor)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE EXEMPLAR (
+  IDExemplar INT AUTO_INCREMENT PRIMARY KEY,
+  ISBN VARCHAR(13) NOT NULL,
+  Localizacao VARCHAR(100),
+  Status TINYINT DEFAULT 1, -- 1=Disponivel, 2=Emprestado
+  FOREIGN KEY (ISBN) REFERENCES LIVRO(ISBN)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE USUARIO (
+  Matricula INT AUTO_INCREMENT PRIMARY KEY,
+  Email VARCHAR(255) NOT NULL,
+  Nome VARCHAR(255) NOT NULL,
+  CPF VARCHAR(14) NOT NULL,
+  Endereco VARCHAR(255),
+  TelCelular VARCHAR(20),
+  TelFixo VARCHAR(20),
+  UNIQUE KEY uq_usuario_cpf (CPF),
+  UNIQUE KEY uq_usuario_email (Email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE EMPRESTIMO (
+  IDEmprestimo INT AUTO_INCREMENT PRIMARY KEY,
+  MatriculaUsuario INT NOT NULL,
+  IDExemplar INT NOT NULL,
+  Multa DECIMAL(8,2) DEFAULT 0.00,
+  DataEmprestimo DATE NOT NULL,
+  DataDevolucaoPrevista DATE NOT NULL,
+  DataDevolucaoReal DATE DEFAULT NULL,
+  FOREIGN KEY (MatriculaUsuario) REFERENCES USUARIO(Matricula)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  FOREIGN KEY (IDExemplar) REFERENCES EXEMPLAR(IDExemplar)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- DADOS
+
+-- AUTORES
+INSERT INTO AUTOR (Nome) VALUES ('J. K. Rowling'), ('George Orwell'), ('Machado de Assis');
+
+-- LIVROS
+INSERT INTO LIVRO (ISBN, Titulo, Editora, Genero, AnoPublicacao)
+VALUES 
+ ('9788532511010', 'Harry Potter e a Pedra Filosofal', 'Rocco', 'Fantasia',1997),
+ ('9788535902778', '1984', 'Companhia das Letras', 'Distopia',1949),
+ ('9788572328752', 'Dom Casmurro', 'Martin Claret', 'Romance',1899);
+
+-- RELAÇÃO LIVRO_AUTOR
+INSERT INTO LIVRO_AUTOR (ISBN, IDAutor) VALUES
+ ('9788532511010', 1),
+ ('9788535902778', 2),
+ ('9788572328752', 3);
+
+-- EXEMPLARES
+INSERT INTO EXEMPLAR (ISBN, Localizacao, Status) VALUES
+ ('9788532511010', 'Estante A1', 1),
+ ('9788532511010', 'Estante A1', 1),
+ ('9788535902778', 'Estante B2', 1),
+ ('9788572328752', 'Estante C3', 1);
+
+-- USUARIOS
+INSERT INTO USUARIO (Email, Nome, CPF, Endereco, TelCelular, TelFixo)
+VALUES 
+ ('joao@gmail.com', 'João Silva', '12345678901', 'Rua A, 123', '61995683467', NULL),
+ ('maria@gmail.com', 'Maria Souza', '98765432100', 'Rua B, 456', '61983475069', '6199334455');
+
+-- EMPRESTIMOS
+INSERT INTO EMPRESTIMO (MatriculaUsuario, IDExemplar, Multa, DataEmprestimo, DataDevolucaoPrevista)
+VALUES 
+ (1, 1, 0.00, '2025-09-20', '2025-10-01'),
+ (2, 3, 0.00, '2025-09-25', '2025-10-05');
+
+-- CONSULTAS DE TESTE
+
+-- Listar todos os livros com seus autores
+SELECT l.Titulo, a.Nome AS Autor
+FROM LIVRO l
+JOIN LIVRO_AUTOR la ON l.ISBN = la.ISBN
+JOIN AUTOR a ON la.IDAutor = a.IDAutor;
+
+-- Listar exemplares disponiveis de um livro especifico
+SELECT e.IDExemplar, e.Localizacao, e.Status
+FROM EXEMPLAR e
+WHERE e.ISBN = '9788532511010' AND e.Status = 1;
+
+-- Atualizar status de exemplar (emprestado)
+UPDATE EXEMPLAR SET Status = 2 WHERE IDExemplar = 1;
+
